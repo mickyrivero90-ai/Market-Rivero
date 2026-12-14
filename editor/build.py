@@ -42,6 +42,7 @@ fonts_css = "\n".join([
     face("RM Barlow", "Barlow-BoldItalic.woff2", "700", "italic"),
     face("RM Barlow", "Barlow-ExtraBoldItalic.woff2", "800", "italic"),
     face("RM Barlow", "Barlow-BlackItalic.woff2", "900", "italic"),
+    face("RM Archivo", "ArchivoBlack.woff2", "400", "normal"),       # la letra de los carteles de góndola (Archivo Black, OFL)
 ])
 
 # ── recursos de marca y productos de ejemplo ──
@@ -71,6 +72,11 @@ if os.path.isdir(FD):
     for fn in sorted(os.listdir(FD)):
         if fn.endswith(".webp"):
             assets["fondos"][fn[:-5]] = datauri(os.path.join(FD, fn), "image/webp")
+# carteles de góndola: la hoja de 6 carteles vacía, los números y el «$» recortados de los carteles impresos, y sus medidas
+KD = os.path.join(ROOT, "assets", "carteles")
+if os.path.isdir(KD):
+    assets["carteles"] = {"medidas": json.loads(read(os.path.join(KD, "medidas.json"))),
+                          "img": {fn[:-4]: datauri(os.path.join(KD, fn), "image/png") for fn in sorted(os.listdir(KD)) if fn.endswith(".png")}}
 assets_js = "const ASSETS=" + json.dumps(assets, separators=(",", ":")) + ";"
 # ── versión: editor/VERSION + CAMBIOS.txt (se ve arriba a la izquierda del programa) ──
 import time
@@ -81,7 +87,7 @@ with open(os.path.join(ROOT, "programa", "VERSION.txt"), "w", encoding="utf-8") 
     f.write(VERSION + "\n")
 assets_js = version_js + "\n" + assets_js
 
-modules = ["01_util.js", "03_draw.js", "04_flyer.js", "04b_temas.js", "04c_formatos.js", "04d_coleccion.js", "05_images.js", "06_state.js", "08_programa.js", "09_nube.js", "10_marketing.js"]
+modules = ["01_util.js", "03_draw.js", "04_flyer.js", "04b_temas.js", "04c_formatos.js", "04d_coleccion.js", "04e_carteles.js", "05_images.js", "06_state.js", "08_programa.js", "09_nube.js", "10_marketing.js"]
 if os.path.exists(os.path.join(SRC, "07_app.js")) and "--solo-prueba" not in sys.argv:
     modules.append("07_app.js")
 qr = read(os.path.join(HERE, "vendor", "qrcode.min.js"))

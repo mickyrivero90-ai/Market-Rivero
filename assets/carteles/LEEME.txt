@@ -1,0 +1,11 @@
+CARTELITOS DE GÓNDOLA (6 por hoja A4, blanco y negro)
+=====================================================
+hoja.png       la hoja A4 a 300 ppp con los 6 carteles vacíos: recuadro, «¡OFERTA!», raya del pie,
+               íconos del billete y del calendario, y las líneas para recortar
+g_*.png        los números, el punto y el «$» del precio, recortados de los carteles impresos
+insignia_*.png el «2x» y el «3x»; aro.png y g_x.png arman las otras cantidades (4x, 10x…)
+medidas.json   la altura de cada número y dónde va, para armar el precio
+
+La letra del nombre, del recuadro chico y del pie es Archivo Black (licencia SIL Open Font
+License 1.1, de Omnibus-Type), en editor/fonts_sub/ArchivoBlack.woff2.
+La herramienta los dibuja en editor/src/04e_carteles.js.

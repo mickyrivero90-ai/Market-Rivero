@@ -345,7 +345,7 @@ const MAX_SLOTS = 16;
 /** Versiones de un mismo folleto según el destino: en redes van menos productos por imagen (se reparten en varias) para que se lean. */
 const DESTINOS = {
   a4: { nombre: 'Imprimir en hoja A4', detalle: 'PDF A4 + imagen a 300 dpi', icono: '🖨' },
-  carteles: { nombre: 'Carteles de góndola · 4 por hoja A4 para recortar', detalle: 'un cartel por producto, con el mismo precio del folleto', icono: '🏷' },
+  carteles: { nombre: 'Cartelitos de góndola · 6 por hoja A4 para recortar', detalle: 'blanco y negro, un cartel por producto, con el mismo precio y la misma fecha del folleto', icono: '🏷' },
   post: { nombre: 'Publicación de Facebook / Instagram', detalle: '1080 × 1350 (4:5)', icono: '📰' },
   canal: { nombre: 'Canal de WhatsApp y chats', detalle: '1080 × 1350 en alta calidad', icono: '📢' },
   story: { nombre: 'Estado de WhatsApp / Historia de Facebook e Instagram', detalle: '1080 × 1920 (9:16)', icono: '📱' },
@@ -363,11 +363,11 @@ const FAMILIA = {
 /** Arma las imágenes para un destino: [{formato, productos (índices), pagina, total}]. */
 function planDestino(S, dest) {
   const L = LAYOUTS[S.formato] || LAYOUTS.a4_10, fam = FAMILIA[L.grupo] || FAMILIA.folleto;
-  if (dest === 'carteles') {                                       // un cartel por producto, de a 4 por hoja
+  if (dest === 'carteles') {                                       // un cartel por producto, de a 6 por hoja (blanco y negro)
     if (!['folleto', 'redes', 'unico'].includes(L.grupo)) return [];
     const idx = S.productos.slice(0, L.slots).map((p, i) => (productoVacio(p) ? -1 : i)).filter(i => i >= 0), pags = [];
-    for (let i = 0; i < idx.length; i += 4) pags.push(idx.slice(i, i + 4));
-    return pags.map((productos, n) => ({ formato: 'carteles_a4', productos, pagina: n + 1, total: pags.length }));
+    for (let i = 0; i < idx.length; i += 6) pags.push(idx.slice(i, i + 6));
+    return pags.map((productos, n) => ({ formato: 'carteles_bn', productos, pagina: n + 1, total: pags.length }));
   }
   let f = fam[dest]; if (f === null) f = L.pdf === 'A4' ? S.formato : 'a4_10';
   if (f === undefined) return [];                                   // este destino no corresponde a este tipo de folleto

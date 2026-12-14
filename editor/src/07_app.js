@@ -1712,11 +1712,11 @@ async function autotest() {
     { // v3.9: carteles de góndola y tarjeta de sellos (34)
       const conProds = (formato, n) => ({ ...S, formato, productos: Array.from({ length: 16 }, (_, i) => i < n ? nuevoProducto({ nombre: 'P' + i, regular: '1.000', final: '900' }) : nuevoProducto()) });
       const pl = planDestino(conProds('a4_10', 10), 'carteles');
-      t('carteles: de a 4 por hoja', pl.map(x => x.productos.length).join(',') === '4,4,2' && pl.every(x => x.formato === 'carteles_a4') && !planDestino({ ...S, formato: 'coleccion_a4' }, 'carteles').length, pl.map(x => x.productos.length).join(','));
+      t('carteles: de a 6 por hoja', pl.map(x => x.productos.length).join(',') === '6,4' && pl.every(x => x.formato === 'carteles_bn') && !planDestino({ ...S, formato: 'coleccion_a4' }, 'carteles').length, pl.map(x => x.productos.length).join(','));
       { const c = document.createElement('canvas'); c.width = 20; c.height = 28; c.getContext('2d').fillRect(0, 0, 20, 28); const jpeg = new Uint8Array(await (await aBlob(c, 'image/jpeg', 0.8)).arrayBuffer());
         const txt = new TextDecoder('latin1').decode(new Uint8Array(await crearPDFPaginas([{ jpeg, w: 20, h: 28 }, { jpeg, w: 20, h: 28 }, { jpeg, w: 20, h: 28 }], 595.28, 841.89).arrayBuffer()));
         t('PDF de varias hojas', /\/Count 3/.test(txt) && (txt.match(/\/Type \/Page /g) || []).length === 3 && /trailer\n<< \/Size 12 /.test(txt)); }
-      { const c = document.createElement('canvas'); renderFlyer(c, estadoParaPagina(conProds('a4_10', 10), pl[2]), { scale: 0.2, getImg, exportar: true }); t('carteles: se dibujan', c.width === 248); }
+      { const c = document.createElement('canvas'); renderFlyer(c, estadoParaPagina(conProds('a4_10', 10), pl[1]), { scale: 0.2, getImg, exportar: true }); t('carteles: se dibujan', c.width === 248); }
       { const h = hojaSellos({ cantidad: 8, premio: 'un regalo', minimo: '5.000', vence: '2026-12-31' }, S.comercio); t('tarjeta de sellos: hoja A4 a 300 dpi', h.width === 2480 && h.height === 3508); }
     }
     { // v4.0: página pública de ofertas (36) y «¿Cómo te fue?» (38)

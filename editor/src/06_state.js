@@ -1,5 +1,5 @@
 // ───────────────────────── estado y datos de ejemplo ─────────────────────────
-const ESTADO_VERSION = 10;
+const ESTADO_VERSION = 11;
 const LEGALES_VIEJO = 'Imágenes ilustrativas. Precios finales en pesos argentinos.';   // hasta la v3.0 (ahora «precios finales» ya va en la letra chica)
 
 // `archivo` = ruta de la foto dentro de la carpeta "productos" (programa local); `img` = foto incrustada (página suelta).
@@ -60,7 +60,7 @@ function estadoDemo() {
     sellos: { cantidad: 10, premio: 'un producto de regalo', minimo: '', vence: '' },
     medir: { premio: '' },                                        // «Decí «CANAL» en la caja…» (Marketing → Textos)
     resultados: null,                                             // «¿Cómo te fue?» (Mis folletos)                                                 // sticker «¡Último día!» / «¡Quedan pocas!» / «Solo hoy»
-    opciones: { pdf: true, destinos: ['a4', 'post', 'story'] },
+    opciones: { pdf: true, destinos: ['a4', 'carteles', 'post', 'story'] },
     coleccion: {
       mensaje: 'Aquí tenemos todos los productos para tus recetas', kicker: 'Para reposteras y reposteros', ocasion: 'Especial Día de la Madre',
       pie: 'Imágenes ilustrativas. Consultá disponibilidad y precios en el local.', alcohol: false,
@@ -140,6 +140,7 @@ function normalizarEstado(S, op = {}) {
   if (!(S.v >= 6) && out.promo.modo === 'extra') out.promo.modo = 'incluido';   // v2.1: el % ya está en el precio final; nunca se suma otro descuento sin querer
   if (!(S.v >= 5)) { out.legal.alcohol = 'no'; if (S.coleccion) S.coleccion.alcohol = false; }   // v2.0: la leyenda de alcohol viene apagada (se puede volver a activar en Legales)
   out.opciones = { ...base.opciones, ...(S.opciones || {}) };
+  if (!(S.v >= 11) && Array.isArray(out.opciones.destinos) && !out.opciones.destinos.includes('carteles')) out.opciones.destinos = [...out.opciones.destinos, 'carteles'];   // v6.11: los cartelitos de góndola salen junto con el folleto (se pueden destildar en «Finalizar»)
   out.precio = { ...base.precio, ...(S.precio || {}) };
   out.historia = { ...base.historia, ...(S.historia || {}) };
   out.pagos = { ...base.pagos, ...(S.pagos || {}), textos: { ...((S.pagos || {}).textos || {}) } };
@@ -172,12 +173,13 @@ function normalizarEstado(S, op = {}) {
 /** Carga de recursos de marca y fuentes (antes del primer dibujo). */
 async function cargarRecursos() {
   const specs = ['900 20px "RM Barlow"', 'italic 900 20px "RM Barlow"', '800 20px "RM Barlow"', 'italic 800 20px "RM Barlow"', '700 20px "RM Barlow"', 'italic 700 20px "RM Barlow"', '600 20px "RM Barlow"',
-    '500 20px "RM Mont"', '600 20px "RM Mont"', '700 20px "RM Mont"', '800 20px "RM Mont"', '900 20px "RM Mont"'];
+    '500 20px "RM Mont"', '600 20px "RM Mont"', '700 20px "RM Mont"', '800 20px "RM Mont"', '900 20px "RM Mont"', '400 20px "RM Archivo"'];
   await Promise.all(specs.map(f => document.fonts.load(f, 'ÁÉÍÓÚÑ$%0123456789')));
   await document.fonts.ready;
   RES.logoH = await cargarImagen(ASSETS.logos.horizontal);
   RES.logoV = await cargarImagen(ASSETS.logos.vertical);
   RES.insignia = await cargarImagen(ASSETS.logos.insignia);
+  try { await cargarRecursosCarteles(); } catch (e) { /* sin las imágenes de los carteles: el resto del folleto anda igual */ }
   RES.fondos = {};
   await Promise.all(Object.entries(ASSETS.fondos || {}).map(async ([k, u]) => { try { RES.fondos[k] = await cargarImagen(u); } catch (e) { /* sin foto: queda el color del tema */ } }));
 }
