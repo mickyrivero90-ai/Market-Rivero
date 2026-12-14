@@ -5,6 +5,19 @@ Desde la 3.0, la herramienta online (https://mickyrivero90-ai.github.io/Market-R
 se actualiza sola. Si usás el programa de la PC y muestra un número menor, bajá el nuevo
 desde la herramienta online (⋯ Más → Programa para usar sin internet).
 
+Versión 6.11 · 14 de diciembre de 2026 · CARTELITOS DE GÓNDOLA, 6 POR HOJA, JUNTO CON EL FOLLETO
+- Al tocar «✔ Finalizar», junto con el folleto salen los cartelitos para la góndola: uno por
+  producto, 6 por hoja A4, en blanco y negro, con líneas para recortar. Son iguales a los que
+  se imprimen en el local: arriba «¡OFERTA!», el nombre, la unidad y la nota del producto
+  («X FARDO X 6», «A PARTIR DE LA 2° PIEZA $8.150») en un recuadro chico, el precio grande
+  (con el «2x», «3x» o «10x» de las promos por cantidad) y abajo «SOLO EN EFECTIVO» y las
+  fechas del folleto. Todo sale de lo que cargaste en el folleto: no hay que escribir nada dos
+  veces. Salen en un solo PDF para imprimir (y una imagen por hoja).
+- Vienen marcados de fábrica en «Finalizar». Si un folleto no los necesita, se destildan ahí.
+- La forma de pago de abajo es la promo del folleto (o la del producto). Con otra promo que no
+  sea efectivo sale su leyenda sin el billete; sin promo de pago, ese renglón no aparece.
+- Los carteles de 4 por hoja a color siguen estando como formato («Carteles de góndola»).
+
 Versión 6.10 · 16 de noviembre de 2026 · EL «c/u» SALE SIEMPRE EN LOS «2 x $…»
 - A veces un producto «2 x $3.100» no mostraba abajo «$1.550 c/u». Era porque tenía puesto, sin
   que se viera, «Es un combo». Esa marca la ponía solo el formato «Combo» en el producto 1 y
