@@ -123,7 +123,7 @@ function quitarFondo(src, tol = 40) {
   // 4) sombra suave: gris parejo, apenas más oscuro que el fondo, en la parte de abajo y pegado al fondo
   let y0 = h, y1 = -1; for (let p = 0; p < N; p++) if (!fondo[p]) { const y = (p / w) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const sombra = fondo.slice(), desde = (y0 + (y1 - y0) * 0.82) * w;
-  const gris = p => { const i = p * 4, a = bg[0] - d[i], b = bg[1] - d[i + 1], c = bg[2] - d[i + 2]; return Math.min(a, b, c) >= -2 && Math.max(a, b, c) - Math.min(a, b, c) <= 14; };
+  const gris = (p, tinte = 14) => { const i = p * 4, a = bg[0] - d[i], b = bg[1] - d[i + 1], c = bg[2] - d[i + 2]; return Math.min(a, b, c) >= -2 && Math.max(a, b, c) - Math.min(a, b, c) <= tinte; };
   const M = p => { const x = p % w; return x < 2 || x > w - 3 || p < 2 * w || p >= N - 2 * w ? D[p] : (D[p] * 2 + D[p - 1] + D[p + 1] + D[p - w] + D[p + w] + D[p - 2] + D[p + 2]) / 8; };   // sin el granito del JPG
   const suave = p => (p % w === 0 || Math.abs(M(p) - M(p - 1)) <= 3) && (p < w || Math.abs(M(p) - M(p - w)) <= 3);
   expandirZona(sombra, w, h, Math.round(lado * 0.2), p => p >= desde && D[p] <= 80 * k && gris(p) && suave(p));
@@ -132,6 +132,9 @@ function quitarFondo(src, tol = 40) {
   for (let x = 0; x < w; x++) { let n = 0; for (let p = N - w + x; p >= desde; p -= w) if (sombra[p] && !fondo[p]) n++; nS += n; if (n > altoMax) { nA += n; altas.push(x); } }
   if (nA > nS * 0.25) sombra.set(fondo);
   else for (const x of altas) for (let p = x; p < N; p += w) sombra[p] = fondo[p];
+  // sombra tirada a un costado: gris que sobresale bastante del ancho del cuerpo del producto
+  let bx0 = w, bx1 = -1; for (let y = Math.round(y0 + (y1 - y0) * 0.4); y < y0 + (y1 - y0) * 0.8; y++) for (let x = 0, p = y * w; x < w; x++, p++) if (!fondo[p]) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; }
+  if (bx1 > bx0) { const m = (bx1 - bx0) * 0.06; expandirZona(sombra, w, h, Math.round(lado * 0.4), p => { const x = p % w; return p >= desde && (x < bx0 - m || x > bx1 + m) && D[p] <= 120 && gris(p, 30); }); }
   // islitas grises que quedaron en medio de la sombra: también son sombra
   vista.fill(0);
   for (let q = 0; q < N; q++) {
@@ -139,7 +142,7 @@ function quitarFondo(src, tol = 40) {
     let n = 0, g = 0, toca = 0; sp = 0; pila[sp++] = q; vista[q] = 1;
     while (n < sp) { const p = pila[n++], x = p % w; if (D[p] <= 90 && gris(p)) g++;
       for (const t of [x > 0 ? p - 1 : p, x < w - 1 ? p + 1 : p, p >= w ? p - w : p, p < N - w ? p + w : p]) { if (sombra[t]) { if (!fondo[t]) toca++; } else if (!vista[t]) { vista[t] = 1; pila[sp++] = t; } } }
-    if (toca && sp < N * 0.012 && g > sp * 0.85 && pila[0] >= desde) for (let j = 0; j < sp; j++) sombra[pila[j]] = 1;
+    if (toca && sp < N * 0.012 && g > sp * 0.6 && pila[0] >= desde) for (let j = 0; j < sp; j++) sombra[pila[j]] = 1;
   }
   // borde suave: el píxel mezclado con el fondo toma el color de adentro y queda a medias transparente
   const orig = d.slice(), pasos = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
