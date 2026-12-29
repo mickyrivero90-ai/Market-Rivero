@@ -5,6 +5,15 @@ Desde la 3.0, la herramienta online (https://mickyrivero90-ai.github.io/Market-R
 se actualiza sola. Si usás el programa de la PC y muestra un número menor, bajá el nuevo
 desde la herramienta online (⋯ Más → Programa para usar sin internet).
 
+Versión 6.12 · 29 de diciembre de 2026 · AL QUITAR EL FONDO YA NO SE COME EL PRODUCTO
+- «Quitar fondo blanco» se llevaba también las partes blancas, plateadas o transparentes del
+  producto: latones de Quilmes, six pack de Schneider, gin Brighton, el cuello de la Gancia…
+  Ahora saca solamente el fondo y deja el producto entero, aunque sea blanco sobre blanco.
+- La sombra que trae la foto también se saca (el folleto ya dibuja la suya), así el producto
+  queda centrado en su cuadro.
+- Los folletos que ya tenías armados se arreglan solos: no hace falta volver a cargar las fotos.
+- «Sensibilidad del fondo»: subila si quedan restos de fondo; bajala si le falta un pedazo.
+
 Versión 6.11 · 14 de diciembre de 2026 · CARTELITOS DE GÓNDOLA, 6 POR HOJA, JUNTO CON EL FOLLETO
 - Al tocar «✔ Finalizar», junto con el folleto salen los cartelitos para la góndola: uno por
   producto, 6 por hoja A4, en blanco y negro, con líneas para recortar. Son iguales a los que

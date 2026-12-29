@@ -52,29 +52,109 @@ function esquinasClaras(c) {
   return ok >= 3;
 }
 
-/** Quita el fondo liso (blanco o casi) conectado a los bordes. tol = sensibilidad (0–120). */
-function quitarFondo(src, tol = 40) {
-  const w = src.width, h = src.height, out = document.createElement('canvas'); out.width = w; out.height = h;
-  const ctx = out.getContext('2d', { willReadFrequently: true }); ctx.drawImage(src, 0, 0);
-  const im = ctx.getImageData(0, 0, w, h), d = im.data;
-  const corner = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]].map(([x, y]) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; });
-  const bg = [0, 1, 2].map(c => corner.map(v => v[c]).sort((a, b) => a - b)[2]);        // mediana robusta
-  const dist = i => Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2]));
-  const seen = new Uint8Array(w * h), stack = new Int32Array(w * h); let sp = 0;
-  const push = (x, y) => { const p = y * w + x; if (!seen[p] && dist(p * 4) <= tol) { seen[p] = 1; stack[sp++] = p; } };
-  for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
-  for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
-  while (sp) {
-    const p = stack[--sp], x = p % w, y = (p / w) | 0;
-    if (x > 0) push(x - 1, y); if (x < w - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < h - 1) push(x, y + 1);
+/** Distancia (en pasos, hasta `max`) de cada píxel a la zona marcada en `zona`; se avanza solo por donde `pasa(p)`. */
+function expandirZona(zona, w, h, max, pasa) {
+  let frente = [];
+  for (let p = 0; p < w * h; p++) if (zona[p]) { const x = p % w; if ((x > 0 && !zona[p - 1]) || (x < w - 1 && !zona[p + 1]) || (p >= w && !zona[p - w]) || (p < w * (h - 1) && !zona[p + w])) frente.push(p); }
+  for (let n = 0; n < max && frente.length; n++) {
+    const sig = [], ver = q => { if (!zona[q] && pasa(q)) { zona[q] = 1; sig.push(q); } };
+    for (const p of frente) { const x = p % w; if (x > 0) ver(p - 1); if (x < w - 1) ver(p + 1); if (p >= w) ver(p - w); if (p < w * (h - 1)) ver(p + w); }
+    frente = sig;
   }
-  for (let p = 0; p < w * h; p++) if (seen[p]) d[p * 4 + 3] = 0;
-  // borde suave: píxeles pegados al fondo reciben transparencia parcial y se les quita el halo claro
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const p = y * w + x; if (seen[p]) continue;
-    if (!(seen[p - 1] || seen[p + 1] || seen[p - w] || seen[p + w])) continue;
-    const i = p * 4, dd = dist(i), a = clamp((dd - tol * 0.55) / (tol * 1.4), 0, 1);
-    if (a < 1) { d[i + 3] = Math.round(a * 255); const k = Math.max(a, 0.25); for (let c = 0; c < 3; c++) d[i + c] = clamp(bg[c] + (d[i + c] - bg[c]) / k, 0, 255); }
+}
+/** Quita el fondo liso (blanco o casi) SIN comerse el producto, aunque sea blanco, plateado o de vidrio transparente.
+ *  tol = sensibilidad (0–120; 40 es la normal). Cómo lo cuida:
+ *  1) mide cuánto varía de verdad el fondo en los bordes de la foto y solo saca lo que es igual a eso (no «casi blanco»);
+ *  2) el fondo avanza con un «pincel» gordo: no se mete por una rendija del contorno (el filo de una lata, el vidrio);
+ *  3) lo que quedó con producto arriba, abajo, a la izquierda y a la derecha es producto, y vuelve a su lugar;
+ *  4) la sombra suave de abajo se saca (si no, queda como una mancha gris): el folleto dibuja la suya. */
+function quitarFondo(src, tol = 40) {
+  const w = src.width, h = src.height, N = w * h, out = document.createElement('canvas'); out.width = w; out.height = h;
+  const ctx = out.getContext('2d', { willReadFrequently: true }); ctx.drawImage(src, 0, 0);
+  if (w < 8 || h < 8) return out;
+  const im = ctx.getImageData(0, 0, w, h), d = im.data;
+  // fondo: el color más repetido del borde y cuánto varía ahí
+  const borde = []; for (let x = 0; x < w; x++) borde.push(x, (h - 1) * w + x); for (let y = 1; y < h - 1; y++) borde.push(y * w, y * w + w - 1);
+  const med = v => v.sort((a, b) => a - b)[v.length >> 1], corner = [0, w - 1, (h - 1) * w, N - 1];
+  const esq = [0, 1, 2].map(c => corner.map(p => d[p * 4 + c]).sort((a, b) => a - b)[2]);
+  const cerca = borde.filter(p => Math.max(...[0, 1, 2].map(c => Math.abs(d[p * 4 + c] - esq[c]))) <= 45);
+  const bg = [0, 1, 2].map(c => med(cerca.map(p => d[p * 4 + c])));
+  const D = new Uint8Array(N); for (let p = 0, i = 0; p < N; p++, i += 4) D[p] = Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2]));
+  const ruido = cerca.map(p => D[p]).sort((a, b) => a - b)[Math.floor(cerca.length * 0.95)] || 0;
+  const k = tol / 40, T = tol <= 40 ? Math.max(2, (Math.min(ruido, 28) + 4) * k) : Math.min(ruido, 28) + 4 + (tol - 40) * 0.8;
+  const lado = Math.max(w, h), R = Math.max(1, Math.round(lado * 0.004));
+  // 1-2) avance con pincel: solo entra donde cabe un cuadrado de lado 2R+1 de puro fondo
+  const W1 = w + 1, S = new Int32Array(W1 * (h + 1));
+  for (let y = 0; y < h; y++) { let f = 0; for (let x = 0; x < w; x++) { if (D[y * w + x] > T) f++; S[(y + 1) * W1 + x + 1] = S[y * W1 + x + 1] + f; } }
+  const cabe = p => { const x = p % w, y = (p / w) | 0, x0 = Math.max(0, x - R), y0 = Math.max(0, y - R), x1 = Math.min(w, x + R + 1), y1 = Math.min(h, y + R + 1);
+    return S[y1 * W1 + x1] - S[y0 * W1 + x1] - S[y1 * W1 + x0] + S[y0 * W1 + x0] === 0; };
+  const fondo = new Uint8Array(N), pila = new Int32Array(N); let sp = 0;
+  const push = p => { if (!fondo[p] && D[p] <= T && cabe(p)) { fondo[p] = 1; pila[sp++] = p; } };
+  borde.forEach(push);
+  while (sp) { const p = pila[--sp], x = p % w; if (x > 0) push(p - 1); if (x < w - 1) push(p + 1); if (p >= w) push(p - w); if (p < N - w) push(p + w); }
+  expandirZona(fondo, w, h, R * 3, p => D[p] <= T);                       // llega hasta el contorno
+  expandirZona(fondo, w, h, Math.max(R + 1, Math.min(8, Math.round(lado * 0.025))), p => D[p] <= Math.max(T, 20 * k));     // y saca el halo claro que deja el JPG
+  // manchitas sueltas en el fondo (polvo, ruido): no son producto
+  const vista = new Uint8Array(N), minimo = Math.max(12, N * 0.00025);
+  for (let q = 0; q < N; q++) {
+    if (fondo[q] || vista[q]) continue;
+    let n = 0, m = 0; sp = 0; pila[sp++] = q; vista[q] = 1;
+    while (n < sp) { const p = pila[n++], x = p % w; if (D[p] > m) m = D[p];
+      for (const r of [x > 0 ? p - 1 : p, x < w - 1 ? p + 1 : p, p >= w ? p - w : p, p < N - w ? p + w : p]) if (!fondo[r] && !vista[r]) { vista[r] = 1; pila[sp++] = r; } }
+    if (sp < minimo && m < 60) for (let j = 0; j < sp; j++) fondo[pila[j]] = 1;
+  }
+  // 3) rodeado de producto por los cuatro lados = producto (con la sensibilidad muy alta se respeta lo que pidió el usuario)
+  if (tol < 75) {
+    const F = p => !fondo[p], izq = new Int32Array(h).fill(w), der = new Int32Array(h).fill(-1), arr = new Int32Array(w).fill(h), aba = new Int32Array(w).fill(-1);
+    for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p++) if (F(p)) { if (x < izq[y]) izq[y] = x; if (x > der[y]) der[y] = x; if (y < arr[x]) arr[x] = y; if (y > aba[x]) aba[x] = y; }
+    // un tramo corto sin contorno (el vidrio que se pierde contra el blanco) se completa con el de arriba y el de abajo
+    const pasar = (v, L, f) => v.map((_, y) => { let m = v[y]; for (let j = Math.max(0, y - L); j <= Math.min(v.length - 1, y + L); j++) m = f(m, v[j]); return m; });
+    const L = Math.max(1, Math.round(h * 0.035)), I = pasar(pasar(izq, L, Math.min), L, Math.max), E = pasar(pasar(der, L, Math.max), L, Math.min);
+    const firme = (y, x, s) => { for (let j = 0; j < 5; j++) { const X = x + j * s; if (X >= 0 && X < w && D[y * w + X] > 90) return true; } return false; };
+    for (let y = 0; y < h; y++) if (der[y] >= 0) { if (firme(y, izq[y], 1)) I[y] = izq[y]; if (firme(y, der[y], -1)) E[y] = der[y]; }   // ahí el contorno se ve bien (el cuello de un frasco): no se rellena
+    // muescas finitas en la tapa o la base (un brillo blanco que toca el borde)
+    const Lx = Math.max(1, Math.round(w * 0.012)), A = pasar(pasar(arr, Lx, Math.min), Lx, Math.max), B = pasar(pasar(aba, Lx, Math.max), Lx, Math.min), hondo = h * 0.035;
+    for (let x = 0; x < w; x++) if (aba[x] >= 0) {
+      if (arr[x] - A[x] <= hondo) for (let y = A[x]; y < arr[x]; y++) fondo[y * w + x] = 0;
+      if (B[x] - aba[x] <= hondo) for (let y = aba[x] + 1; y <= B[x]; y++) fondo[y * w + x] = 0;
+    }
+    for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p++) if (fondo[p] && x >= I[y] && x <= E[y] && y > arr[x] && y < aba[x]) fondo[p] = 0;
+  }
+  // 4) sombra suave: gris parejo, apenas más oscuro que el fondo, en la parte de abajo y pegado al fondo
+  let y0 = h, y1 = -1; for (let p = 0; p < N; p++) if (!fondo[p]) { const y = (p / w) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const sombra = fondo.slice(), desde = (y0 + (y1 - y0) * 0.82) * w;
+  const gris = p => { const i = p * 4, a = bg[0] - d[i], b = bg[1] - d[i + 1], c = bg[2] - d[i + 2]; return Math.min(a, b, c) >= -2 && Math.max(a, b, c) - Math.min(a, b, c) <= 14; };
+  const M = p => { const x = p % w; return x < 2 || x > w - 3 || p < 2 * w || p >= N - 2 * w ? D[p] : (D[p] * 2 + D[p - 1] + D[p + 1] + D[p - w] + D[p + w] + D[p - 2] + D[p + 2]) / 8; };   // sin el granito del JPG
+  const suave = p => (p % w === 0 || Math.abs(M(p) - M(p - 1)) <= 3) && (p < w || Math.abs(M(p) - M(p - w)) <= 3);
+  expandirZona(sombra, w, h, Math.round(lado * 0.2), p => p >= desde && D[p] <= 80 * k && gris(p) && suave(p));
+  // una sombra es finita; si la mancha es alta es la parte blanca del producto (una caja, una bolsa) y no se toca
+  const altoMax = Math.max(4, (y1 - y0) * 0.07), altas = []; let nS = 0, nA = 0;
+  for (let x = 0; x < w; x++) { let n = 0; for (let p = N - w + x; p >= desde; p -= w) if (sombra[p] && !fondo[p]) n++; nS += n; if (n > altoMax) { nA += n; altas.push(x); } }
+  if (nA > nS * 0.25) sombra.set(fondo);
+  else for (const x of altas) for (let p = x; p < N; p += w) sombra[p] = fondo[p];
+  // islitas grises que quedaron en medio de la sombra: también son sombra
+  vista.fill(0);
+  for (let q = 0; q < N; q++) {
+    if (sombra[q] || vista[q]) continue;
+    let n = 0, g = 0, toca = 0; sp = 0; pila[sp++] = q; vista[q] = 1;
+    while (n < sp) { const p = pila[n++], x = p % w; if (D[p] <= 90 && gris(p)) g++;
+      for (const t of [x > 0 ? p - 1 : p, x < w - 1 ? p + 1 : p, p >= w ? p - w : p, p < N - w ? p + w : p]) { if (sombra[t]) { if (!fondo[t]) toca++; } else if (!vista[t]) { vista[t] = 1; pila[sp++] = t; } } }
+    if (toca && sp < N * 0.012 && g > sp * 0.85 && pila[0] >= desde) for (let j = 0; j < sp; j++) sombra[pila[j]] = 1;
+  }
+  // borde suave: el píxel mezclado con el fondo toma el color de adentro y queda a medias transparente
+  const orig = d.slice(), pasos = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
+  for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p++) {
+    const i = p * 4;
+    if (sombra[p]) { d[i + 3] = 0; continue; }          // el fondo y la sombra
+    if (x < 3 || y < 3 || x > w - 4 || y > h - 4) continue;
+    let gx = 0, gy = 0, n = 0;
+    for (const s of pasos) if (sombra[p + s]) { n++; const X = ((p + s) % w) - x, Y = ((p + s - x - X) / w) - y; gx -= X; gy -= Y; }
+    if (!n) continue;
+    const L = Math.hypot(gx, gy) || 1, q = p + Math.round(gx / L * 3) + Math.round(gy / L * 3) * w;     // 3 píxeles hacia adentro
+    if (q < 0 || q >= N || sombra[q]) { d[i + 3] = n > 5 ? 110 : 200; continue; }
+    if (D[q] < 45) { d[i + 3] = n >= 5 ? 130 : 220; continue; }          // producto claro: borde firme, apenas suavizado
+    const a = clamp(D[p] / D[q], 0.12, 1);
+    if (a < 0.97) { d[i + 3] = Math.round(a * 255); for (let c = 0; c < 3; c++) d[i + c] = clamp(bg[c] + (orig[i + c] - bg[c]) / Math.max(a, 0.3), 0, 255); }
   }
   ctx.putImageData(im, 0, 0);
   return out;
