@@ -407,8 +407,8 @@ function tamFoto(p) {
 /** Fondo, tamaño y posición de la foto (sirve para productos y para fotos de colección). */
 function controlesFoto(p, i, tipo) {
   const tol = h('input', { type: 'range', min: '8', max: '110', step: '2', value: String(p.tol || 40), 'aria-label': 'Sensibilidad para quitar el fondo', oninput: e => { p.tol = +e.target.value; cambio(); } });
-  const fondoBox = h('div', { class: 'stack', hidden: !p.quitarFondo || null }, h('label', { class: 'fld' }, h('span', null, 'Sensibilidad del fondo ', h('em', null, '· subila si quedan restos de fondo')), tol));
-  const chkFondo = check('Quitar fondo blanco', 'Funciona con fotos de fondo liso y claro.', p.quitarFondo, v => { p.quitarFondo = v; fondoBox.hidden = !v; cambio(); });
+  const fondoBox = h('div', { class: 'stack', hidden: !p.quitarFondo || null }, h('label', { class: 'fld' }, h('span', null, 'Sensibilidad del fondo ', h('em', null, '· subila si quedan restos de fondo, bajala si le falta un pedazo al producto')), tol));
+  const chkFondo = check('Quitar fondo blanco', 'Para fotos de fondo liso y claro. Cuida los productos blancos, plateados y de vidrio.', p.quitarFondo, v => { p.quitarFondo = v; fondoBox.hidden = !v; cambio(); });
   const botIA = p.esperaIA ? h('button', { class: 'btn small', type: 'button', disabled: true }, 'Quitando el fondo… (1 a 3 min)')
     : (CARPETA.hayIA && CARPETA.puedeSubir && p.archivo && !p.alfa && !/\(sin fondo\)/i.test(p.archivo))
       ? h('button', { class: 'btn small', type: 'button', onclick: ev => recortarConIA(p, i, tipo, ev.currentTarget) }, 'Quitar fondo con IA')
@@ -1477,6 +1477,10 @@ async function autotest() {
     const pdf = await generarPDF(1), head = new TextDecoder().decode(new Uint8Array(await pdf.slice(0, 8).arrayBuffer())); t('PDF', head.startsWith('%PDF-1.4') && pdf.size > 50000, Math.round(pdf.size / 1024) + ' KB');
     const q = document.createElement('canvas'); q.width = 60; q.height = 60; const g = q.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 60, 60); g.fillStyle = '#c00'; g.fillRect(20, 20, 20, 20);
     const r = quitarFondo(q, 40), px = r.getContext('2d').getImageData(0, 0, 60, 60).data; t('quitar fondo', px[3] === 0 && px[(30 * 60 + 30) * 4 + 3] === 255);
+    { const W = document.createElement('canvas'); W.width = 200; W.height = 300; const c2 = W.getContext('2d'); c2.fillStyle = '#fff'; c2.fillRect(0, 0, 200, 300);   // una lata blanca con apenas contorno sobre fondo blanco
+      c2.strokeStyle = '#d8d8d8'; c2.lineWidth = 3; c2.strokeRect(50, 40, 100, 220); c2.fillStyle = '#fff'; c2.fillRect(46, 120, 8, 6); c2.fillStyle = '#08c'; c2.fillRect(50, 160, 100, 100);
+      const z = quitarFondo(W, 40).getContext('2d').getImageData(0, 0, 200, 300).data, al = (x, y) => z[(y * 200 + x) * 4 + 3];
+      t('quitar fondo no se come un producto blanco', al(10, 10) === 0 && al(20, 150) === 0 && al(100, 80) === 255 && al(70, 123) === 255 && al(100, 200) === 255, [al(10, 10), al(20, 150), al(100, 80), al(70, 123)].join(',')); }
     t('revisión legal', calcularRevision().length >= 6, calcularRevision().map(x => x.k).join(','));
     t('QR canal WhatsApp', !!qrMatrix(S.comercio.waCanal), (qrMatrix(S.comercio.waCanal) || []).length + ' módulos');
     { const PI = promoInfo(S), p0 = S.productos[0];
