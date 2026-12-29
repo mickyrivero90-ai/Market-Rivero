@@ -5,6 +5,10 @@ Desde la 3.0, la herramienta online (https://mickyrivero90-ai.github.io/Market-R
 se actualiza sola. Si usás el programa de la PC y muestra un número menor, bajá el nuevo
 desde la herramienta online (⋯ Más → Programa para usar sin internet).
 
+Versión 6.13 · 29 de diciembre de 2026 · SOMBRAS TIRADAS A UN COSTADO
+- Si la foto trae una sombra larga hacia un costado (gin Spirito Blu), también se saca, y el
+  producto queda centrado y más grande.
+
 Versión 6.12 · 29 de diciembre de 2026 · AL QUITAR EL FONDO YA NO SE COME EL PRODUCTO
 - «Quitar fondo blanco» se llevaba también las partes blancas, plateadas o transparentes del
   producto: latones de Quilmes, six pack de Schneider, gin Brighton, el cuello de la Gancia…
